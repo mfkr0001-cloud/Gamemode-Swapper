@@ -123,7 +123,13 @@ void HookPlayLayer::performActionOnPlayer(Action action) {
             break;
         }
         case ReverseToggle: {
+#if defined(GEODE_IS_IOS)
+            // The iOS game binary does not export PlayerObject::doReversePlayer.
+            // Keep the state change available without referencing the missing symbol.
+            m_player1->m_isGoingLeft = !m_player1->m_isGoingLeft;
+#else
             m_player1->doReversePlayer(!m_player1->m_isGoingLeft);
+#endif
             break;
         }
         case PortalsToggle: {
@@ -136,13 +142,20 @@ void HookPlayLayer::performActionOnPlayer(Action action) {
     }
 
     if(static_cast<int>(action) <= 7 && action != Action::None) {
+#if !defined(GEODE_IS_IOS)
+        // TeleportPortalObject::create is not exported by the iOS game binary.
         if (!fields->m_object) {
             auto obj = TeleportPortalObject::create("edit_eGameRotBtn_001.png", true);
-            obj->retain();
-            obj->m_cameraIsFreeMode = true;
-            fields->m_object = obj;
+            if (obj) {
+                obj->retain();
+                obj->m_cameraIsFreeMode = true;
+                fields->m_object = obj;
+            }
         }
-        this->playerWillSwitchMode(m_player1, fields->m_object);
+        if (fields->m_object) {
+            this->playerWillSwitchMode(m_player1, fields->m_object);
+        }
+#endif
     }
 }
 
